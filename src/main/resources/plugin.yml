@@ -1,0 +1,6 @@
+name: "${project.name}"
+version: "${project.version}"
+author: Nayisw
+api: ["2.0.0"]
+main: com.neztec.VoidWorld
+website: https://github.com/neztec/VoidGenerator

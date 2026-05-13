@@ -1,0 +1,63 @@
+name: Snapshot Release
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: maven
+
+      - name: Build with Maven
+        run: mvn clean package
+
+      - name: Get short SHA
+        id: sha
+        run: echo "sha=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
+
+      - name: Get current date
+        id: date
+        run: echo "date=$(date +'%Y%m%d')" >> $GITHUB_OUTPUT
+
+      - name: Delete old snapshot release
+        uses: dev-drprasad/delete-tag-and-release@v1.1
+        with:
+          tag_name: snapshot
+          delete_release: true
+          github_token: ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        continue-on-error: true
+
+      - name: Create Snapshot Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: snapshot
+          name: Snapshot (${{ steps.date.outputs.date }}-${{ steps.sha.outputs.sha }})
+          body: |
+            This is an automated snapshot build from the latest commit.
+
+            **Commit:** `${{ steps.sha.outputs.sha }}`
+            **Date:** ${{ steps.date.outputs.date }}
+            **Branch:** `${{ github.ref_name }}`
+
+            This release is automatically updated on every push to `main`.
+          files: target/VoidGenerator-*.jar
+          draft: false
+          prerelease: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
